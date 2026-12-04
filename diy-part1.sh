@@ -616,20 +616,3 @@ else
   echo "未启用任何第三方插件"
 fi
 echo "🎉 diy-part1.sh 执行完毕"
-# ====== 为 DaeStudio/dae 开启内核 BTF + veth ======
-KCFG="target/linux/airoha/an7583/config-6.18"
-echo ">>> 补丁: 开 BTF / 开 veth / 关 DEBUG_INFO_REDUCED"
-# 1) 关掉与 BTF 互斥的 REDUCED（airoha 默认 y）
-sed -i '/^CONFIG_DEBUG_INFO_REDUCED=/d; /^# CONFIG_DEBUG_INFO_REDUCED is not set/d' "$KCFG"
-echo '# CONFIG_DEBUG_INFO_REDUCED is not set' >> "$KCFG"
-# 2) 打开 BTF（cilium/ebpf CO-RE 硬依赖）
-sed -i '/^CONFIG_DEBUG_INFO_BTF=/d; /^# CONFIG_DEBUG_INFO_BTF is not set/d' "$KCFG"
-echo 'CONFIG_DEBUG_INFO_BTF=y' >> "$KCFG"
-# 3) 打开 veth（dae netns 数据面硬依赖）
-sed -i '/^CONFIG_VETH=/d; /^# CONFIG_VETH is not set/d' "$KCFG"
-echo 'CONFIG_VETH=y' >> "$KCFG"
-# 4) 保底: DEBUG_INFO 必须开着
-sed -i '/^# CONFIG_DEBUG_INFO is not set/d' "$KCFG"
-grep -q '^CONFIG_DEBUG_INFO=y' "$KCFG" || echo 'CONFIG_DEBUG_INFO=y' >> "$KCFG"
-echo ">>> 补丁完成，当前相关项:"
-grep -E 'CONFIG_(DEBUG_INFO|DEBUG_INFO_BTF|DEBUG_INFO_REDUCED|VETH)' "$KCFG"
